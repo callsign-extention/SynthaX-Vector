@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SynthaX VectoR Injector Client v1.0.0</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Consolas", "Courier New", monospace;
+    }
+
+    body {
+      background-color: #0b0d12;
+      color: #d1d5db;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .client-window {
+      width: 100%;
+      max-width: 580px;
+      background-color: #131722;
+      border: 1px solid #2a3142;
+      border-radius: 6px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    .title-bar {
+      background-color: #1a202e;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a3142;
+    }
+
+    .title-bar span {
+      font-size: 13px;
+      font-weight: bold;
+      color: #60a5fa;
+      letter-spacing: 0.5px;
+    }
+
+    .window-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: #374151;
+    }
+
+    .dot.close {
+      background-color: #ef4444;
+    }
+
+    .content {
+      padding: 20px;
+    }
+
+    .device-card {
+      background-color: #0e111a;
+      border: 1px solid #232938;
+      border-radius: 4px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      row-gap: 10px;
+      font-size: 14px;
+    }
+
+    .label {
+      color: #6b7280;
+    }
+
+    .value {
+      color: #f3f4f6;
+      font-weight: bold;
+    }
+
+    .status-compatible {
+      color: #22c55e;
+      font-weight: bold;
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.45);
+    }
+
+    .status-scanning {
+      color: #facc15;
+    }
+
+    .console-box {
+      background-color: #07090e;
+      border: 1px solid #1f2433;
+      border-radius: 4px;
+      padding: 12px;
+      height: 165px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.6;
+      color: #9ca3af;
+      margin-bottom: 16px;
+    }
+
+    .log-green {
+      color: #22c55e;
+    }
+
+    .log-blue {
+      color: #38bdf8;
+    }
+
+    .progress-container {
+      width: 100%;
+      height: 8px;
+      background-color: #1f2433;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background-color: #22c55e;
+      transition: width 0.25s ease;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+    }
+
+    #scanBtn {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+
+    #scanBtn:hover {
+      background-color: #1d4ed8;
+    }
+
+    #injectBtn {
+      background-color: #16a34a;
+      color: #ffffff;
+    }
+
+    #injectBtn:hover:not(:disabled) {
+      background-color: #15803d;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="client-window">
+    <div class="title-bar">
+      <span>SynthaX VectoR Injector Client // BUILD 2026.12</span>
+      <div class="window-controls">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot close"></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="device-card">
+        <div class="label">TARGET DEVICE:</div>
+        <div class="value" id="deviceName">Scanning...</div>
+
+        <div class="label">FIRMWARE:</div>
+        <div class="value" id="firmwareVer">--</div>
+
+        <div class="label">BUS INTERFACE:</div>
+        <div class="value" id="busInfo">--</div>
+
+        <div class="label">COMPATIBILITY:</div>
+        <div class="value status-scanning" id="compatStatus">CHECKING...</div>
+      </div>
+
+      <div class="console-box" id="consoleLog"></div>
+
+      <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div class="actions">
+        <button id="scanBtn" onclick="runScan()">RE-SCAN BUS</button>
+        <button id="injectBtn" onclick="runInject()" disabled>INJECT PAYLOAD</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const consoleLog = document.getElementById("consoleLog");
+    const deviceName = document.getElementById("deviceName");
+    const firmwareVer = document.getElementById("firmwareVer");
+    const busInfo = document.getElementById("busInfo");
+    const compatStatus = document.getElementById("compatStatus");
+    const progressBar = document.getElementById("progressBar");
+    const injectBtn = document.getElementById("injectBtn");
+    const scanBtn = document.getElementById("scanBtn");
+
+    function appendLog(text, className = "") {
+      const line = document.createElement("div");
+      if (className) line.className = className;
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+      consoleLog.appendChild(line);
+      consoleLog.scrollTop = consoleLog.scrollHeight;
+    }
+
+    function runScan() {
+      consoleLog.innerHTML = "";
+      progressBar.style.width = "0%";
+      injectBtn.disabled = true;
+      scanBtn.disabled = true;
+
+      deviceName.textContent = "Searching...";
+      firmwareVer.textContent = "--";
+      busInfo.textContent = "--";
+      compatStatus.textContent = "SCANNING...";
+      compatStatus.className = "value status-scanning";
+
+      appendLog("Initializing SynthaX VectoR daemon...", "log-blue");
+
+      setTimeout(() => {
+        appendLog("Probing USB/PCIe hardware interfaces...");
+      }, 450);
+
+      setTimeout(() => {
+        appendLog("Hardware match found at 0x004F: PCL VectoR");
+        deviceName.textContent = "PCL VectoR";
+        busInfo.textContent = "USB-HID // 0x004F";
+      }, 950);
+
+      setTimeout(() => {
+        appendLog("Reading bootloader descriptor... Firmware 1.0.0 detected.");
+        firmwareVer.textContent = "Firmware 1.0.0";
+      }, 1450);
+
+      setTimeout(() => {
+        compatStatus.textContent = "COMPATIBLE";
+        compatStatus.className = "value status-compatible";
+        appendLog("Signature verified: PCL VectoR (Firmware 1.0.0) is COMPATIBLE.", "log-green");
+        injectBtn.disabled = false;
+        scanBtn.disabled = false;
+      }, 1900);
+    }
+
+    function runInject() {
+      injectBtn.disabled = true;
+      scanBtn.disabled = true;
+      progressBar.style.width = "0%";
+      appendLog("Preparing SynthaX VectoR payload...", "log-blue");
+
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += 25;
+        progressBar.style.width = `${progress}%`;
+
+        if (progress === 25) appendLog("Mapping memory offsets for Firmware 1.0.0...");
+        if (progress === 50) appendLog("Bypassing watchdog timer...");
+        if (progress === 75) appendLog("Writing payload blocks to PCL VectoR...");
+        if (progress >= 100) {
+          clearInterval(interval);
+          appendLog("SUCCESS: Payload injected cleanly (simulation).", "log-green");
+          scanBtn.disabled = false;
+          injectBtn.disabled = false;
+        }
+      }, 350);
+    }
+
+    window.onload = runScan;
+  </script>
+</body>
+</html>
