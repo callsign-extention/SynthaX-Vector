@@ -11,4 +11,4 @@ Now, install git-clone
 <h3>sudo apt install git</h3>
 
 Now clone the Injection repo
-<h3>git clone https://github.com/callsign-extenstion/SynthaX-Vector</h3>
+<h3>git clone https://github.com/callsign-extention/SynthaX-Vector</h3>
