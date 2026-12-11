@@ -12,3 +12,4 @@ Now, install git-clone
 
 Now clone the Injection repo
 <h3>git clone https://github.com/callsign-extention/SynthaX-Vector</h3>
+<h1>NOW CHANGE THE .inj FILE TO A .html FILE TO OPEN ONLINE</h1>
